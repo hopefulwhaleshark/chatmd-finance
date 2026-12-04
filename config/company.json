@@ -89,7 +89,23 @@
     "optionPoolAvailable": null,
     "last409A": null,
     "lastPostMoney": null,
-    "seedTargetValuation": 12500000
+    "seedTargetValuation": 12500000,
+    "_comment": "Cap table detail comes from the Carta export upload (Integrations page). Fill in what Carta's export doesn't carry.",
+    "fmvPerShare": null,
+    "authorizedShares": null,
+    "convertibles": [
+      {
+        "holder": "WeFunder investors (Reg CF)",
+        "type": "Crowd SAFE — post-money, $12.5M cap",
+        "amount": 155206.08,
+        "cap": 12500000,
+        "discount": null,
+        "date": "2026-10-16",
+        "converted": false,
+        "goal": 500000,
+        "note": "4% equity raise at $12.5M valuation; amount = received to date (update after each rolling close)"
+      }
+    ]
   },
   "irCalendar": [
     {

@@ -34,6 +34,7 @@ const ROUTES = [
   { id: 'tax', name: 'Tax', grp: 'Functions', fn: ['Tax'] },
   { id: 'payroll', name: 'Payroll & People', grp: 'Functions', fn: ['Payroll'] },
   { id: 'ir', name: 'Investor Relations', grp: 'Functions', fn: ['Investor Relations'] },
+  { id: 'captable', name: 'Cap Table', grp: 'Functions' },
   { id: 'tasks', name: 'Tasks', grp: 'Workspace' },
   { id: 'settings', name: 'Integrations', grp: 'Workspace', fn: ['Setup'] },
 ];
@@ -398,6 +399,48 @@ const VIEWS = {
     <div class="section">${card('Monthly investor update — auto-drafted from live metrics', `<textarea id="update">${esc(ir.update)}</textarea><div style="margin-top:8px;display:flex;gap:8px"><button class="btn primary" id="copy-update">Copy to clipboard</button><span class="small muted" style="align-self:center">Fill in highlights / lowlights / asks, then paste into email.</span></div>`)}</div>`;
   },
 
+  captable() {
+    const c = D.capTable;
+    const upload = `<input type="file" id="carta-file" accept=".xlsx,.csv" /> <span id="carta-msg" class="small muted"></span>`;
+    const conv = card('SAFEs & convertibles', table([{ h: 'Holder' }, { h: 'Instrument' }, { h: 'Date' }, { h: 'Amount', r: 1 }, { h: 'Valuation cap', r: 1 }, { h: 'Discount', r: 1 }],
+      c.convertibles.map((x) => [`${esc(x.holder)}${x.goal ? `<div class="small muted">${money(x.amount, true)} of ${money(x.goal, true)} goal · ${pct(x.amount / x.goal, 0)}</div>` : ''}`, esc(x.type), fmtDate(x.date), money(x.amount), x.cap ? money(x.cap) : '<span class="pill medium">add cap</span>', x.discount ? pct(x.discount, 0) : '—'])) +
+      '<p class="small muted">Edit under <code>capTable.convertibles</code> in config. If these already appear in your Carta export, mark them <code>converted</code> or remove them to avoid double counting.</p>');
+    if (c.source === 'none') return `
+      <div class="grid g2">
+        ${card('Import your cap table from Carta', `<ol style="margin:0 0 12px;padding-left:18px;line-height:1.8"><li>In Carta, open <b>Cap table</b>.</li><li>Click <b>Export</b> and choose <b>Cap table summary by stakeholder</b> (fully diluted), Excel format.</li><li>Upload the file here.</li></ol>${upload}<p class="small muted">Carta's API is limited to approved partner apps, so the dashboard reads the export. Re-upload after any grant, exercise or financing close.</p>`)}
+        ${conv}
+      </div>`;
+    const sc = c.seedTargetValuation || 12500000;
+    return `
+    <div class="grid g4">
+      ${kpi('Fully diluted shares', Math.round(c.fullyDilutedShares).toLocaleString(), `${c.stakeholders.length} stakeholders · from ${esc(c.file || 'Carta')}`, true)}
+      ${kpi('Option pool available', c.poolAvailable ? Math.round(c.poolAvailable).toLocaleString() : '—', c.poolAvailable ? pct(c.poolPct) + ' of fully diluted' : 'not found in export')}
+      ${kpi('Top 10 holders', pct(c.top10Pct), 'of fully diluted')}
+      ${kpi('Last 409A', c.last409A ? fmtDate(c.last409A) : '—', c.fmvPerShare ? `FMV $${c.fmvPerShare}/share` : 'set in config')}
+    </div>
+    <div class="grid g2 section">
+      ${card('By share class', table([{ h: 'Class' }, { h: 'Shares', r: 1 }, { h: '% FD', r: 1 }], c.classes.map((x) => [esc(x.name), Math.round(x.shares).toLocaleString(), pct(x.pct)])))}
+      ${c.groups && c.groups.length > 1 ? card('By stakeholder group', table([{ h: 'Group' }, { h: 'Holders', r: 1 }, { h: 'Shares', r: 1 }, { h: '% FD', r: 1 }], c.groups.map((g) => [esc(g.group), g.holders, Math.round(g.shares).toLocaleString(), pct(g.pct)]))) : conv}
+    </div>
+    <div class="grid g21 section">
+      ${card('Stakeholders', table([{ h: 'Stakeholder' }, { h: 'Holdings' }, { h: 'Shares', r: 1 }, { h: '% FD', r: 1 }],
+        [...c.stakeholders.slice(0, 60), ...c.pool].map((h) => [`${esc(h.name)}${h.group ? ` <span class="muted small">${esc(h.group)}</span>` : ''}`, `<span class="small muted">${Object.entries(h.holdings).map(([k, v]) => `${esc(k)}: ${Math.round(v).toLocaleString()}`).join(' · ')}</span>`, sens(Math.round(h.shares).toLocaleString()), sens(pct(h.pct, 2))])), `imported ${fmtDate(c.importedAt.slice(0, 10))}`)}
+      ${card('Dilution calculator', `
+        <div class="grid g2" style="gap:8px">
+          <label class="small">Raise ($)<br><input id="dl-raise" type="number" value="1500000" step="50000" style="width:100%"></label>
+          <label class="small">Pre-money valuation ($)<br><input id="dl-pre" type="number" value="${sc}" step="250000" style="width:100%"></label>
+          <label class="small">Target option pool, post (%)<br><input id="dl-pool" type="number" value="10" step="1" style="width:100%"></label>
+          <label class="small" style="align-self:end"><input id="dl-safe" type="checkbox" checked> Convert SAFEs</label>
+        </div>
+        <div id="dl-out" style="margin-top:12px"></div>
+        <p class="small muted">Simplified: post-money SAFEs convert at their cap (or the pre-money if no cap), pool top-up is in the pre-money. Confirm final numbers with counsel / Carta scenario modeling.</p>`)}
+    </div>
+    <div class="grid g2 section">
+      ${c.groups && c.groups.length > 1 ? conv : ''}
+      ${card('Update cap table', `<p class="small">Re-export from Carta and upload to refresh.</p>${upload}`)}
+    </div>`;
+  },
+  captableAfter() { if (D.capTable.source !== 'none') dilution(); },
   tasks() {
     const fns = ['Treasury', 'FP&A', 'Revenue', 'Accounting', 'Tax', 'Payroll', 'Investor Relations', 'General'];
     const tasks = [...D.tasks].sort((a, b) => (a.status === 'done') - (b.status === 'done') || ((a.due || '9') < (b.due || '9') ? -1 : 1));
@@ -422,12 +465,38 @@ const VIEWS = {
       ${row('Gusto', '<code>GUSTO_ACCESS_TOKEN</code>, <code>GUSTO_COMPANY_UUID</code>', 'Gusto has no simple API key: create an app at dev.gusto.com and authorize it for ChatMD via OAuth. <b>Meanwhile:</b> export Reports → Contractor payments (CSV) and save it as <code>data/gusto-contractor-payments-YYYY.csv</code> — the People page reads it automatically.')}
     </tbody></table></div>`)}
     <div class="grid g2 section">
+      ${card('Upload Carta cap table', `<p>Carta → Cap table → <b>Export</b> → “Cap table summary by stakeholder” (.xlsx). Status: <b>${D.capTable.source === 'upload' ? 'imported ' + fmtDate(D.capTable.importedAt.slice(0, 10)) : 'not uploaded'}</b></p><input type="file" id="carta-file" accept=".xlsx,.csv" /> <span id="carta-msg" class="small muted"></span>`)}
       ${card('Upload Gusto export', '<p>Gusto → Reports → <b>Contractor payments</b> → full year → Export CSV, then upload it here. It replaces the previous upload.</p><input type="file" id="gusto-file" accept=".csv" /> <span id="gusto-msg" class="small muted"></span>')}
       ${card('Configuration', '<p>Plan targets, budgets, planned hires, investors, AP bills, and the close checklist live in <code>config/company.json</code>. Tasks and close progress are saved in <code>data/</code>.</p><p class="small muted">Data refreshes every 5 minutes (or click ↻ Refresh). Keys stay on the server — the browser never sees them.</p>')}
       ${card('Security', '<p>Set <code>DASHBOARD_PASSWORD</code> (and optionally <code>DASHBOARD_USER</code>, default <code>cfo</code>) to require a login. Always set this before deploying anywhere public.</p><p class="small muted">Use read-only / restricted keys only. Nothing in this app can move money.</p>')}
     </div>`;
   },
 };
+
+function dilution() {
+  const c = D.capTable;
+  const R = +$('#dl-raise').value || 0, pre = +$('#dl-pre').value || 1, t = (+$('#dl-pool').value || 0) / 100, useSafe = $('#dl-safe').checked;
+  const S = c.fullyDilutedShares, p0 = (c.poolAvailable || 0) / S;
+  const n = R / (pre + R);
+  const safes = useSafe ? c.convertibles.filter((x) => !x.converted).map((x) => ({ ...x, pctPost: (x.amount / (x.cap || pre)) * (pre / (pre + R)) })) : [];
+  const s = safes.reduce((a, x) => a + x.pctPost, 0);
+  let f = 1 - n - s, topup = 0;
+  if (t > p0 * f) { f = (1 - n - s - t) / (1 - p0); topup = t - p0 * f; }
+  if (f <= 0) { $('#dl-out').innerHTML = '<p class="down">Inputs give existing holders ≤ 0% — check raise vs valuation.</p>'; return; }
+  const postShares = S / f, pps = (pre + R) / postShares;
+  const top = c.stakeholders.slice(0, 8);
+  const otherPct = c.stakeholders.slice(8).reduce((a, h) => a + h.pct, 0);
+  const rows = [
+    ...top.map((h) => [esc(h.name), pct(h.pct), pct(h.pct * f)]),
+    ...(otherPct ? [[`Other holders (${c.stakeholders.length - 8})`, pct(otherPct), pct(otherPct * f)]] : []),
+    ['Option pool — existing', pct(p0), pct(p0 * f)],
+    ...(topup > 0.0001 ? [['Option pool — top-up', '—', pct(topup)]] : []),
+    ...safes.map((x) => [esc(x.holder), '—', pct(x.pctPost)]),
+    ['<b>New investors</b>', '—', `<b>${pct(n)}</b>`],
+  ];
+  $('#dl-out').innerHTML = table([{ h: 'Holder' }, { h: 'Before', r: 1 }, { h: 'After', r: 1 }], rows) +
+    `<div class="small" style="margin-top:8px">Post-money <b>${money(pre + R)}</b> · price/share ≈ <b>$${pps.toFixed(4)}</b> · post shares ≈ ${Math.round(postShares).toLocaleString()} · existing holders diluted <b>${pct(1 - f)}</b></div>`;
+}
 
 // ------------------------------------------------------------------ Boot / routing
 function render() {
@@ -468,7 +537,18 @@ document.addEventListener('click', async (e) => {
   if (del) { await api('DELETE', `api/tasks/${del.dataset.del}`); D.tasks = D.tasks.filter((t) => t.id !== del.dataset.del); render(); return; }
   if (e.target.id === 'copy-update') { navigator.clipboard.writeText($('#update').value); e.target.textContent = 'Copied ✓'; }
 });
+document.addEventListener('input', (e) => { if (e.target.id && e.target.id.startsWith('dl-')) dilution(); });
 document.addEventListener('change', async (e) => {
+  if (e.target.id === 'carta-file' && e.target.files[0]) {
+    const f = e.target.files[0];
+    $('#carta-msg').textContent = 'Uploading…';
+    const r = await fetch('api/upload/carta?name=' + encodeURIComponent(f.name), { method: 'POST', body: f });
+    const j = await r.json();
+    $('#carta-msg').textContent = j.ok ? `Imported ${j.stakeholders} stakeholders ✓` : j.error;
+    if (j.ok) { await load(true); location.hash = '#captable'; }
+    return;
+  }
+  if (e.target.id === 'dl-safe') { dilution(); return; }
   if (e.target.id === 'gusto-file' && e.target.files[0]) {
     const r = await fetch('api/upload/gusto', { method: 'POST', body: await e.target.files[0].text() });
     const j = await r.json();
