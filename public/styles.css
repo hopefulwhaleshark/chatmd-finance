@@ -155,3 +155,14 @@ pre { background: var(--surface-2); padding: 12px; border-radius: 8px; overflow-
   .task-form { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 560px) { .g6, .g4, .g3, .g2, .g21, .g12 { grid-template-columns: 1fr; } .hbar { grid-template-columns: 100px 1fr 70px; } }
+
+/* 13-week cash grid */
+.fc-grid { font-size: 12.5px; }
+.fc-grid td, .fc-grid th { padding: 6px 8px; white-space: nowrap; }
+.fc-grid td:first-child, .fc-grid th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 190px; white-space: normal; }
+.fc-grid tr.sec td { color: var(--ink-3); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding-top: 14px; }
+.fc-grid tr.tot td { font-weight: 600; border-top: 1px solid var(--border); }
+.fc-grid tr.close td { background: var(--surface-2); }
+.fc-grid tr.close td:first-child { background: var(--surface-2); }
+.fc-grid tr.alt td { color: var(--ink-2); }
+.warn { color: #b4521f; }

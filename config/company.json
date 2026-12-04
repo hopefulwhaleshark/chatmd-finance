@@ -504,5 +504,34 @@
       "value": "$72.68 vs $24.53",
       "read": "684 repeat customers = 57% of D2C revenue"
     }
-  ]
+  ],
+  "forecast": {
+    "_comment": "13-week cash forecast. Weeks run Mon–Sun from the current week. Inflows: open receivables on their expected date (late ones assumed this week), D2C Stripe run-rate, B2B PEPM contracts monthly. Outflows: recurring Mercury vendors on their usual day with costChanges applied, payroll on paySchedules days, everything else in forward gross burn spread evenly.",
+    "weeks": 13,
+    "cashFloor": 25000,
+    "majorCollectionMin": 10000,
+    "b2bCollectionDay": 15,
+    "paySchedules": {
+      "gusto": [
+        4,
+        20
+      ]
+    },
+    "useLastMonthFor": [
+      "gusto"
+    ],
+    "ownLines": {
+      "gusto": "Payroll & contractors (Gusto)",
+      "smartdata": "smartData (dev)",
+      "quarles": "Quarles & Brady (legal)"
+    },
+    "variableSpendMonthly": null,
+    "deferredComp": {
+      "_comment": "Accrued deferred compensation to repay. Set balance (total $ owed), first payment date and number of monthly installments.",
+      "balance": null,
+      "startDate": "2027-01-15",
+      "installments": 6
+    },
+    "manualItems": []
+  }
 }

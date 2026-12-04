@@ -28,6 +28,7 @@ const sevPill = (s) => `<span class="pill ${s}">${{ critical: '⛔ Critical', hi
 const ROUTES = [
   { id: 'home', name: 'Command Center', grp: null },
   { id: 'treasury', name: 'Treasury', grp: 'Functions', fn: ['Treasury'] },
+  { id: 'cashflow', name: '13-Week Cash', grp: 'Functions' },
   { id: 'fpa', name: 'FP&A', grp: 'Functions', fn: ['FP&A'] },
   { id: 'revenue', name: 'Revenue (Stripe)', grp: 'Functions', fn: ['Revenue'] },
   { id: 'accounting', name: 'Accounting', grp: 'Functions', fn: ['Accounting · AR', 'Accounting · AP', 'Accounting · Close'] },
@@ -190,6 +191,78 @@ const VIEWS = {
   treasuryAfter() {
     const m = D.treasury.monthly;
     Charts.bars($('#c-flow'), { labels: m.map((x) => monthLabel(x.month)), series: [{ name: 'Cash in', color: '--s3', values: m.map((x) => x.inflow) }, { name: 'Cash out', color: '--s2', values: m.map((x) => x.outflow) }], format: axisMoney });
+  },
+
+  cashflow() {
+    const f = D.forecast, a = f.assumptions;
+    const wk = (r) => fmtDate(r.start).replace(/, \d{4}$/, '');
+    const k = (n) => (Math.abs(n) < 0.5 ? '<span class="muted">–</span>' : money(n, true));
+    const noName = f.majorNames.length ? `without ${f.majorNames.length > 1 ? 'GROW' : esc(f.majorNames[0])}` : 'without major collections';
+    const hdr = `<tr><th>Week of</th>${f.rows.map((r) => `<th class="r">${r.week === 1 ? 'This wk' : wk(r)}</th>`).join('')}<th class="r">13-wk total</th></tr>`;
+    const row = (label, vals, cls = '', total = null) => `<tr class="${cls}"><td>${label}</td>${vals.map((v) => `<td class="r num">${v}</td>`).join('')}<td class="r num">${total ?? ''}</td></tr>`;
+    const lineRows = (dir) => f.lines[dir].map((l) => row(esc(l), f.rows.map((r) => k(r[dir][l])), '', k(f.rows.reduce((s, r) => s + r[dir][l], 0))));
+    const closeCell = (v) => `<span class="${v < 0 ? 'down' : v < f.floor ? 'warn' : ''}"><b>${money(v, true)}</b></span>`;
+    const grid = `<div class="tbl-wrap"><table class="fc-grid"><thead>${hdr}</thead><tbody>
+      ${row('<b>Opening cash</b>', f.rows.map((r) => money(r.opening, true)))}
+      <tr class="sec"><td colspan="${f.rows.length + 2}">Cash in</td></tr>
+      ${lineRows('in').join('')}
+      ${row('Total in', f.rows.map((r) => `<span class="up">${k(r.inflow)}</span>`), 'tot', `<span class="up">${k(f.totals.inflow)}</span>`)}
+      <tr class="sec"><td colspan="${f.rows.length + 2}">Cash out</td></tr>
+      ${lineRows('out').join('')}
+      ${row('Total out', f.rows.map((r) => k(r.outflow)), 'tot', k(f.totals.outflow))}
+      ${row('Net cash flow', f.rows.map((r) => `<span class="${r.net < 0 ? 'down' : 'up'}">${money(r.net, true)}</span>`), 'tot', money(f.totals.inflow - f.totals.outflow, true))}
+      ${row('<b>Closing cash</b>', f.rows.map((r) => closeCell(r.closing)), 'close')}
+      ${row(`Closing ${noName}`, f.rows.map((r) => closeCell(r.closingNoMajor)), 'close alt')}
+    </tbody></table></div>`;
+    const events = f.rows.filter((r) => r.events.length).map((r) => [r.week === 1 ? 'This week' : wk(r), r.events.map((e) => `${fmtDate(e.date).replace(/, \d{4}$/, '')} · ${esc(e.name)}${e.late ? ' <span class="pill high">late — assumed this week</span>' : ''}`).join('<br>'), r.events.map((e) => `<span class="${e.amount > 0 ? 'up' : ''}">${money(e.amount)}</span>`).join('<br>')]);
+    const holds = f.holdTriggers.map((h) => `<li><b>${fmtDate(h.date)}</b>: decision point if ${esc(h.customer)} hasn't landed (hold Crowdigy, defer discretionary spend, extend deferrals).</li>`).join('');
+    return `
+    <div class="grid g4">
+      ${kpi('Net cash today', sens(money(f.opening)), 'Mercury cash − card owed', true)}
+      ${kpi('13-week low · with collections', sens(money(f.min.cash)), `week of ${fmtDate(f.min.start)}${f.belowFloor ? ` · <span class="down">below floor ${fmtDate(f.belowFloor)}</span>` : ''}`, true)}
+      ${kpi(`13-week low · ${noName}`, `<span class="${f.minNoMajor.cash < 0 ? 'down' : ''}">${sens(money(f.minNoMajor.cash))}</span>`, f.belowFloorNoMajor ? `<span class="down">below ${money(f.floor, true)} floor week of ${fmtDate(f.belowFloorNoMajor)}</span>` : `stays above ${money(f.floor, true)} floor`, true)}
+      ${kpi('Expected collections (13 wk)', sens(money(f.totals.major)), f.overdue.length ? `<span class="down">${money(f.overdue.reduce((s, r) => s + r.amount, 0), true)} already past expected date</span>` : 'large receivables on their expected dates')}
+    </div>
+    <div class="section">${card('Weekly closing cash', '<div id="c-13w"></div>', `${fmtDate(f.start)} – ${fmtDate(f.end)} · floor ${money(f.floor)}`)}</div>
+    <div class="section">${card('13-week cash forecast', grid + `<p class="small muted" style="margin-top:10px">Weeks run Monday–Sunday; this week counts only from today. <button class="btn" id="fc-csv">Download CSV</button></p>`, 'direct method')}</div>
+    <div class="grid g2 section">
+      ${card('Key cash events', table([{ h: 'Week' }, { h: 'Item' }, { h: 'Amount', r: 1 }], events) + (holds ? `<ul class="small" style="margin:12px 0 0;padding-left:18px;line-height:1.7">${holds}</ul>` : ''), `large items ≥ ${money(5000, true)}`)}
+      ${card('Assumptions', `<ul class="small" style="margin:0;padding-left:18px;line-height:1.8">
+        <li><b>Opening cash</b> ${money(f.opening)}: Mercury balances net of the IO card balance owed.</li>
+        <li><b>Receivables</b> land on their expected date from <code>receivables</code> in config; anything already late is assumed to land this week, and the "${noName}" line removes every receivable ≥ ${money(10000, true)}.</li>
+        <li><b>D2C sales</b> ${money(a.d2cMonthly)}/mo Stripe run-rate, spread daily. <b>Employer PEPM</b> ${money(a.b2bMonthly)}/mo from signed contracts, collected on the ${a.b2bDay}th from next month.</li>
+        ${a.payroll.map((p) => `<li><b>${esc(p.name)}</b> ${money(p.monthly)}/mo (last full month, with deferrals), paid on the ${p.days.join(' & ')}${p.days.length > 1 ? '' : 'th'}. Amounts already paid this month are netted out.</li>`).join('')}
+        <li><b>Recurring vendors</b> (seen 3 of the last 4 months) on their usual day of month${a.stopped.length ? `; stopped vendors excluded (${a.stopped.join(', ')})` : ''}.</li>
+        ${a.costChanges.map((c) => `<li><b>${esc(c.name)}</b> from ${esc(c.from)}${c.status ? ` <span class="muted">(${esc(c.status)})</span>` : ''}.</li>`).join('')}
+        <li><b>Variable & one-off spend</b> ${money(a.variableMonthly)}/mo: forward gross burn (${money(D.treasury.forwardGross)}) less recurring vendors, spread daily.</li>
+        <li><b>Deferred comp</b>: ${a.deferredComp ? `${money(a.deferredComp.balance)} in ${a.deferredComp.installments} monthly payments from ${fmtDate(a.deferredComp.startDate)}.` : '<span class="pill medium">not scheduled — add balance</span> under <code>forecast.deferredComp</code> in config.'}</li>
+      </ul><p class="small muted">Change the floor, pay dates, extra one-off items (<code>manualItems</code>) and deferred comp under <code>forecast</code> in <code>config/company.json</code>.</p>`)}
+    </div>
+    <div class="section">${card('Upside not in the forecast', table([{ h: 'Source' }, { h: 'Status' }, { h: 'Amount', r: 1 }], f.notIncluded.map((p) => [esc(p.source), `<span class="small">${esc(p.status)}</span>`, p.amount ? money(p.amount) : 'TBD'])), 'pipeline & grants — add to manualItems once committed')}</div>`;
+  },
+  cashflowAfter() {
+    const f = D.forecast;
+    const labels = ['Now', ...f.rows.map((r) => fmtDate(r.end).replace(/, \d{4}$/, ''))];
+    Charts.line($('#c-13w'), { labels, series: [
+      { name: 'With expected collections', color: '--s1', values: [f.opening, ...f.rows.map((r) => r.closing)] },
+      { name: f.majorNames.length ? 'Without GROW' : 'Without major collections', color: '--s2', values: [f.opening, ...f.rows.map((r) => r.closingNoMajor)], dash: true },
+      { name: `Floor ${money(f.floor, true)}`, color: '--ink-3', values: labels.map(() => f.floor), dash: true },
+    ], format: axisMoney, zeroLine: true });
+    $('#fc-csv').onclick = () => {
+      const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const r2 = (n) => Math.round(n * 100) / 100;
+      const lines = [['Line', ...f.rows.map((r) => `Week of ${r.start}`), 'Total']];
+      lines.push(['Opening cash', ...f.rows.map((r) => r2(r.opening)), '']);
+      for (const dir of ['in', 'out']) {
+        for (const l of f.lines[dir]) lines.push([`${dir === 'in' ? 'In' : 'Out'}: ${l}`, ...f.rows.map((r) => r2(dir === 'in' ? r.in[l] : -r.out[l])), r2(f.rows.reduce((s, r) => s + (dir === 'in' ? r.in[l] : -r.out[l]), 0))]);
+      }
+      lines.push(['Net cash flow', ...f.rows.map((r) => r2(r.net)), r2(f.totals.inflow - f.totals.outflow)]);
+      lines.push(['Closing cash', ...f.rows.map((r) => r2(r.closing)), '']);
+      lines.push(['Closing cash without major collections', ...f.rows.map((r) => r2(r.closingNoMajor)), '']);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.map((l) => l.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+      a.download = `ChatMD-13-week-cash-${f.asOf}.csv`; a.click();
+    };
   },
 
   fpa() {
