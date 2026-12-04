@@ -403,7 +403,7 @@ const VIEWS = {
     const c = D.capTable;
     const upload = `<input type="file" id="carta-file" accept=".xlsx,.csv" /> <span id="carta-msg" class="small muted"></span>`;
     const conv = card('SAFEs & convertibles', table([{ h: 'Holder' }, { h: 'Instrument' }, { h: 'Date' }, { h: 'Amount', r: 1 }, { h: 'Valuation cap', r: 1 }, { h: 'Discount', r: 1 }],
-      c.convertibles.map((x) => [esc(x.holder), esc(x.type), fmtDate(x.date), money(x.amount), x.cap ? money(x.cap) : '<span class="pill medium">add cap</span>', x.discount ? pct(x.discount, 0) : '—'])) +
+      c.convertibles.map((x) => [`${esc(x.holder)}${x.goal ? `<div class="small muted">${money(x.amount, true)} of ${money(x.goal, true)} goal · ${pct(x.amount / x.goal, 0)}</div>` : ''}`, esc(x.type), fmtDate(x.date), money(x.amount), x.cap ? money(x.cap) : '<span class="pill medium">add cap</span>', x.discount ? pct(x.discount, 0) : '—'])) +
       '<p class="small muted">Edit under <code>capTable.convertibles</code> in config. If these already appear in your Carta export, mark them <code>converted</code> or remove them to avoid double counting.</p>');
     if (c.source === 'none') return `
       <div class="grid g2">

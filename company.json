@@ -95,13 +95,15 @@
     "authorizedShares": null,
     "convertibles": [
       {
-        "holder": "WeFunder investors (Reg CF, close #1)",
-        "type": "Crowd SAFE (confirm)",
+        "holder": "WeFunder investors (Reg CF)",
+        "type": "Crowd SAFE — post-money, $12.5M cap",
         "amount": 155206.08,
-        "cap": null,
+        "cap": 12500000,
         "discount": null,
         "date": "2026-10-16",
-        "converted": false
+        "converted": false,
+        "goal": 500000,
+        "note": "4% equity raise at $12.5M valuation; amount = received to date (update after each rolling close)"
       }
     ]
   },
