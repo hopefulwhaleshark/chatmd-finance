@@ -1,0 +1,110 @@
+[
+  {
+    "id": "r1",
+    "title": "GROW cash: get ACH trace from MCCF/United Way for $275K; collect $20K legal reimbursement on same payment",
+    "function": "Treasury",
+    "owner": "Tod / Andrew C.",
+    "due": "2026-12-07",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "r2",
+    "title": "December trigger: if GROW not cleared, hold next Crowdigy charge, defer discretionary spend, extend deferrals",
+    "function": "FP&A",
+    "owner": "Andrew C.",
+    "due": "2026-12-09",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "r3",
+    "title": "Lock in cost changes: confirm $20K smartData scope in writing; set Quarles start month & amount for 13-week forecast",
+    "function": "FP&A",
+    "owner": "Andrew C.",
+    "due": "2026-12-09",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "r4",
+    "title": "Launch memberships ($99/$189) and activate GROW vouchers once state approval clears",
+    "function": "Revenue",
+    "owner": "Tod / Sales",
+    "due": "2026-12-15",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "r5",
+    "title": "Collect B2B invoices: Sequel Wire Nov+Dec PEPM ($3,200) and first invoices for new employer accounts",
+    "function": "Accounting",
+    "owner": "Andrew C. / Andrew B.",
+    "due": "2026-12-10",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "r6",
+    "title": "Stop leakage: shut off Facebook ads, enforce ComputerDoc break-fix cap, review $13K Crowdigy vs results",
+    "function": "FP&A",
+    "owner": "Andrew C.",
+    "due": "2026-12-05",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "r7",
+    "title": "Investor deck: show Commercial B2B ARR and Public-Sector Platform ARR as separate lines; D2C as run-rate; fix 1,200 covered-lives label",
+    "function": "Investor Relations",
+    "owner": "Tod",
+    "due": "2026-12-12",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "r8",
+    "title": "Finalize covered lives/dependents at Heartland, Colonial Hills, Live Oak, Marshall County Hope",
+    "function": "Revenue",
+    "owner": "Andrew Bennett",
+    "due": "2026-12-15",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "r9",
+    "title": "January cash plan: schedule deferred-comp repayment; 13-week forecast from GROW-adjusted balance; queue federal rural-health grant",
+    "function": "FP&A",
+    "owner": "Andrew C.",
+    "due": "2027-01-05",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "t2",
+    "title": "Classify remaining large inflows (Fidelity $100k, Atlas $100k, 1st Source personal $157k, Stillson $100k): equity, SAFE, loan, founder contribution?",
+    "function": "Treasury",
+    "owner": "CFO",
+    "due": "2026-12-09",
+    "status": "done",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "t4",
+    "title": "Verify W-9s/TINs in Gusto for 7 contractors needing 1099-NECs",
+    "function": "Tax",
+    "owner": "CFO",
+    "due": "2027-01-10",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  },
+  {
+    "id": "t7",
+    "title": "Prepare FY2026 financials for Reg CF Form C-AR (due Apr 30)",
+    "function": "Tax",
+    "owner": "CFO",
+    "due": "2027-03-31",
+    "status": "open",
+    "created": "2026-12-02T00:00:00Z"
+  }
+]

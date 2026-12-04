@@ -66,7 +66,7 @@ async function getDashboard(force = false) {
     try { raw[name] = await i.live(); sources[name] = 'live'; delete errors[name]; }
     catch (e) { console.error(`[${name}]`, e.message); errors[name] = e.message; sources[name] = 'error'; raw[name] = i.demo(); }
   }));
-  const data = metrics.build({ mercury: raw.Mercury, stripe: raw.Stripe, gusto: raw.Gusto, cfg: loadConfig(), sources, closeState: readJSON('close.json', {}) });
+  const data = metrics.build({ mercury: raw.Mercury, stripe: raw.Stripe, gusto: raw.Gusto, cfg: loadConfig(), sources, closeState: readJSON('close.json', {}), carta: readJSON('carta-captable.json', null) });
   data.errors = errors;
   data.tasks = readJSON('tasks.json', []);
   cache = { at: Date.now(), data };
@@ -120,6 +120,16 @@ app.post('/api/upload/gusto', express.text({ type: '*/*', limit: '5mb' }), (req,
   for (const f of fs.readdirSync(DATA)) if (/^gusto-contractor-payments.*\.csv$/i.test(f) && f !== 'gusto-contractor-payments-upload.csv') fs.renameSync(path.join(DATA, f), path.join(DATA, f + '.old'));
   cache.at = 0;
   res.json({ ok: true });
+});
+
+// Upload a Carta cap table export (.xlsx or .csv); parsed once and stored as JSON
+app.post('/api/upload/carta', express.raw({ type: '*/*', limit: '10mb' }), async (req, res) => {
+  try {
+    const parsed = await require('./lib/carta').parse(req.body, String(req.query.name || 'carta-export'));
+    writeJSON('carta-captable.json', parsed);
+    cache.at = 0;
+    res.json({ ok: true, stakeholders: parsed.stakeholders.length, fullyDilutedShares: parsed.fullyDilutedShares, sheet: parsed.sheet });
+  } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
